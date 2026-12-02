@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<head>
+<title>Intervalos de Entrenamiento</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101412">
+<meta name="description" content="Programa intervalos de trabajo y descanso para tus entrenamientos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: una columna. Vista "Programar" con barra de inicio fija abajo; vista "Entrenar" a pantalla completa, teñida según el tipo de intervalo. */
+:root {
+  --bg: #EDEFEA;
+  --surface: #F8F9F6;
+  --fg: #14181A;
+  --muted: #566160;
+  --line: #D0D6CF;
+  --work: #C93A12;
+  --rest: #0F6F84;
+  --prep: #8A6400;
+  --done: #2B7548;
+  --on-kind: #FFFFFF;
+  --display: 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
+  --text: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101412; --surface: #181D1B; --fg: #ECF0EC; --muted: #93A19B; --line: #2B3330;
+    --work: #FF6A3D; --rest: #3CB6CF; --prep: #E0B13A; --done: #5CC48A; --on-kind: #0E1210;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101412; --surface: #181D1B; --fg: #ECF0EC; --muted: #93A19B; --line: #2B3330;
+  --work: #FF6A3D; --rest: #3CB6CF; --prep: #E0B13A; --done: #5CC48A; --on-kind: #0E1210;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; font-family: var(--text); font-size: 16px; line-height: 1.45;
+  background: var(--bg); color: var(--fg);
+  padding-block: 20px 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  transition: background-color .35s;
+}
+body[data-stage="work"] { background: color-mix(in srgb, var(--work) 16%, var(--bg)); }
+body[data-stage="rest"] { background: color-mix(in srgb, var(--rest) 16%, var(--bg)); }
+body[data-stage="prep"] { background: color-mix(in srgb, var(--prep) 16%, var(--bg)); }
+body[data-stage="done"] { background: color-mix(in srgb, var(--done) 16%, var(--bg)); }
+.app { max-width: 640px; margin: 0 auto; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rest); outline-offset: 2px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 2.2rem; line-height: 1; margin: 0; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; }
+.eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.ghost { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: .9rem; font-weight: 500; min-height: 40px; }
+.ghost:hover { border-color: var(--muted); }
+.sec { margin-top: 24px; }
+.sec > h3 { font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-weight: 500; min-height: 40px; }
+.chip:hover { border-color: var(--muted); }
+.chipx { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.chipx button { background: none; border: 0; padding: 7px 12px; min-height: 40px; }
+.chipx button + button { border-left: 1px solid var(--line); color: var(--muted); padding-inline: 12px; }
+.name-in { width: 100%; background: transparent; border: 0; border-bottom: 2px solid var(--line); padding: 6px 0; font-family: var(--display); font-weight: 700; font-size: 1.5rem; text-transform: uppercase; letter-spacing: .01em; border-radius: 0; }
+.name-in:focus { outline: none; border-bottom-color: var(--fg); }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.field { min-width: 0; }
+.field label { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+.stepper { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.stepper button { width: 44px; min-height: 44px; border: 0; background: none; font-size: 1.3rem; line-height: 1; }
+.stepper button:hover { background: var(--line); }
+.stepper input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; text-align: center; font-family: var(--display); font-weight: 600; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.stepper input:focus { outline: none; background: color-mix(in srgb, var(--rest) 12%, transparent); }
+.hint { font-size: .8rem; color: var(--muted); margin: 8px 0 0; }
+.blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.block { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+.kind { border: 0; border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--on-kind); }
+.block[data-kind="work"] .kind { background: var(--work); }
+.block[data-kind="rest"] .kind { background: var(--rest); }
+.block .bname { flex: 1 1 130px; min-width: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 6px 2px; border-radius: 0; font-weight: 500; }
+.block .bname:focus { outline: none; border-bottom-color: var(--fg); }
+.block .stepper { flex: 0 1 190px; }
+.tools { display: flex; gap: 2px; margin-left: auto; }
+.tools button { width: 36px; height: 36px; border: 0; background: none; border-radius: 8px; color: var(--muted); font-size: 1rem; }
+.tools button:hover { background: var(--line); color: var(--fg); }
+.addrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.add { background: none; border: 1px dashed var(--muted); border-radius: 8px; padding: 9px 14px; font-weight: 500; min-height: 44px; }
+.add:hover { background: var(--surface); }
+.tl { display: flex; gap: 2px; height: 16px; }
+.tl i { display: block; border-radius: 3px; min-width: 3px; }
+.tl i[data-kind="work"] { background: var(--work); }
+.tl i[data-kind="rest"] { background: var(--rest); }
+.tl-cap { display: flex; justify-content: space-between; gap: 12px; font-size: .85rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.bar { position: sticky; bottom: 0; margin-top: 28px; padding: 12px 0 16px; background: var(--bg); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 16px; }
+.bar .tot { flex: 1; min-width: 0; }
+.bar .tot b { display: block; font-family: var(--display); font-size: 1.9rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar .tot span { font-size: .85rem; color: var(--muted); }
+.go { background: var(--work); color: var(--on-kind); border: 0; border-radius: 10px; padding: 0 28px; min-height: 52px; font-family: var(--display); font-weight: 700; font-size: 1.4rem; letter-spacing: .06em; text-transform: uppercase; }
+.go:disabled { opacity: .4; cursor: not-allowed; }
+.save-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Vista entrenar */
+#run, #done { min-height: 82dvh; display: flex; flex-direction: column; }
+#run { --kc: var(--work); }
+#run[data-kind="rest"] { --kc: var(--rest); }
+#run[data-kind="prep"] { --kc: var(--prep); }
+.run-top { display: flex; justify-content: space-between; gap: 8px; }
+.stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 10px 0; }
+.tag { font-size: .8rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--kc); }
+.ring { position: relative; width: min(74vw, 330px); aspect-ratio: 1; max-width: 100%; margin: 6px 0; }
+.ring svg { width: 100%; height: 100%; display: block; }
+.ring circle { fill: none; stroke-width: 9; }
+.ring .track { stroke: color-mix(in srgb, var(--fg) 12%, transparent); }
+.ring .prog { stroke: var(--kc); stroke-linecap: round; stroke-dasharray: 565.49; }
+.time { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: min(26vw, 6.6rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+#r-name { font-size: clamp(2rem, 9vw, 3rem); line-height: 1; text-transform: uppercase; }
+.stage p { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stage p.next { color: var(--fg); }
+.controls { display: flex; justify-content: center; align-items: center; gap: 18px; padding: 8px 0 16px; }
+.ctl { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; padding: 0; }
+.ctl svg { width: 24px; height: 24px; fill: currentColor; }
+.ctl.main { width: 84px; height: 84px; background: var(--kc); border-color: var(--kc); color: var(--on-kind); }
+.ctl.main svg { width: 36px; height: 36px; }
+.overall { padding-bottom: 18px; }
+.overall .pbar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--fg) 12%, transparent); overflow: hidden; }
+.overall .pbar i { display: block; height: 100%; width: 0; background: var(--fg); }
+.ov-text { display: flex; justify-content: space-between; gap: 12px; font-size: .85rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+#done { align-items: center; justify-content: center; text-align: center; gap: 14px; }
+#done h2 { font-size: clamp(2.4rem, 12vw, 4rem); text-transform: uppercase; line-height: 1; }
+#done p { margin: 0; color: var(--muted); }
+.done-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+.toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 20; }
+.toast.on { opacity: 1; }
+@media (max-width: 420px) { .fields { grid-template-columns: 1fr 1fr; } .go { padding: 0 20px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+[hidden]{display:none!important}
+html{color-scheme:light}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <section id="edit">
+    <div class="top">
+      <div>
+        <p class="eyebrow">Programador de sesiones</p>
+        <h1>Intervalos</h1>
+      </div>
+      <button class="ghost" data-act="sound" id="snd1" type="button"></button>
+    </div>
+    <div id="editor"></div>
+    <div class="bar" id="bar"></div>
+  </section>
+
+  <section id="run" hidden>
+    <div class="run-top">
+      <button class="ghost" data-act="stop" type="button">← Salir</button>
+      <button class="ghost" data-act="sound" id="snd2" type="button"></button>
+    </div>
+    <div class="stage">
+      <div class="tag" id="r-tag"></div>
+      <div class="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="track" cx="100" cy="100" r="90"></circle>
+          <circle class="prog" id="r-prog" cx="100" cy="100" r="90" transform="rotate(-90 100 100)"></circle>
+        </svg>
+        <div class="time" id="r-time" role="timer"></div>
+      </div>
+      <h2 id="r-name"></h2>
+      <p id="r-round"></p>
+      <p class="next" id="r-next"></p>
+    </div>
+    <div class="controls">
+      <button class="ctl" data-act="prev" type="button" aria-label="Intervalo anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ctl main" data-act="toggle" id="r-toggle" type="button" aria-label="Pausar"></button>
+      <button class="ctl" data-act="next" type="button" aria-label="Siguiente intervalo"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7L4 19z"/></svg></button>
+    </div>
+    <div class="overall">
+      <div class="pbar"><i id="r-bar"></i></div>
+      <div class="ov-text"><span id="r-elapsed"></span><span id="r-left"></span></div>
+    </div>
+  </section>
+
+  <section id="done" hidden>
+    <p class="eyebrow">Sesión terminada</p>
+    <h2>Buen trabajo</h2>
+    <p id="d-sum"></p>
+    <div class="done-actions">
+      <button class="go" data-act="start" type="button">Repetir</button>
+      <button class="ghost" data-act="stop" type="button">Volver al plan</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var KEY_DRAFT = 'intervalos.draft', KEY_SAVED = 'intervalos.saved';
+
+  var PRESETS = {
+    circuito: { label: 'Circuito de fuerza', name: 'Circuito de fuerza', warmup: 60, rounds: 3, roundRest: 60, cooldown: 120,
+      blocks: [
+        { name: 'Sentadillas', secs: 40, kind: 'work' }, { name: 'Descanso', secs: 20, kind: 'rest' },
+        { name: 'Flexiones', secs: 40, kind: 'work' }, { name: 'Descanso', secs: 20, kind: 'rest' },
+        { name: 'Plancha', secs: 40, kind: 'work' }, { name: 'Descanso', secs: 20, kind: 'rest' }] },
+    tabata: { label: 'Tabata', name: 'Tabata', warmup: 60, rounds: 8, roundRest: 0, cooldown: 60,
+      blocks: [{ name: 'Máximo esfuerzo', secs: 20, kind: 'work' }, { name: 'Descanso', secs: 10, kind: 'rest' }] },
+    hiit: { label: 'HIIT 40/20', name: 'HIIT 40/20', warmup: 120, rounds: 10, roundRest: 0, cooldown: 120,
+      blocks: [{ name: 'Esprint', secs: 40, kind: 'work' }, { name: 'Descanso', secs: 20, kind: 'rest' }] },
+    emom: { label: 'EMOM 10 min', name: 'EMOM 10 min', warmup: 60, rounds: 10, roundRest: 0, cooldown: 60,
+      blocks: [{ name: 'Minuto', secs: 60, kind: 'work' }] },
+    boxeo: { label: 'Asaltos de boxeo', name: 'Asaltos de boxeo', warmup: 180, rounds: 6, roundRest: 0, cooldown: 120,
+      blocks: [{ name: 'Asalto', secs: 180, kind: 'work' }, { name: 'Descanso', secs: 60, kind: 'rest' }] }
+  };
+
+  var plan = clone(PRESETS.circuito);
+  var saved = [];
+  var sound = true;
+
+  /* ---------- utilidades ---------- */
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(s) {
+    s = Math.max(0, Math.round(s));
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return h ? h + ':' + pad(m) + ':' + pad(r) : m + ':' + pad(r);
+  }
+  function fmtLong(s) {
+    s = Math.round(s);
+    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    if (h) return h + ' h ' + m + ' min';
+    if (m) return m + ' min' + (r ? ' ' + r + ' s' : '');
+    return r + ' s';
+  }
+  function parseDur(str) {
+    str = String(str).trim();
+    if (str.indexOf(':') > -1) { var p = str.split(':'); return Math.round((+p[0] || 0) * 60 + (+p[1] || 0)); }
+    return Math.round(+str) || 0;
+  }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  var toastT;
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+  function sanitize(p) {
+    if (!p || !Array.isArray(p.blocks)) return null;
+    return {
+      name: String(p.name || 'Mi sesión').slice(0, 40),
+      warmup: clamp(+p.warmup || 0, 0, 5999), rounds: clamp(+p.rounds || 1, 1, 99),
+      roundRest: clamp(+p.roundRest || 0, 0, 5999), cooldown: clamp(+p.cooldown || 0, 0, 5999),
+      blocks: p.blocks.slice(0, 40).map(function (b) {
+        return { name: String(b.name || '').slice(0, 40), secs: clamp(+b.secs || 30, 1, 5999), kind: b.kind === 'rest' ? 'rest' : 'work' };
+      })
+    };
+  }
+
+  /* ---------- plan -> pasos ---------- */
+  function buildSteps(p) {
+    var st = [];
+    if (p.warmup > 0) st.push({ kind: 'prep', tag: 'Preparación', name: 'Calentamiento', secs: p.warmup, round: 0 });
+    for (var r = 1; r <= p.rounds; r++) {
+      var bl = p.blocks.slice();
+      if (r === p.rounds && bl.length && bl[bl.length - 1].kind === 'rest') bl.pop();
+      bl.forEach(function (b) {
+        st.push({ kind: b.kind, tag: b.kind === 'work' ? 'Trabajo' : 'Descanso', name: b.name || (b.kind === 'work' ? 'Trabajo' : 'Descanso'), secs: b.secs, round: r });
+      });
+      if (r < p.rounds && p.roundRest > 0 && p.blocks.length) st.push({ kind: 'rest', tag: 'Descanso', name: 'Descanso de ronda', secs: p.roundRest, round: r });
+    }
+    if (p.cooldown > 0) st.push({ kind: 'prep', tag: 'Preparación', name: 'Enfriamiento', secs: p.cooldown, round: 0 });
+    return st;
+  }
+
+  /* ---------- editor ---------- */
+  function durField(label, path, val, step, min, isInt) {
+    var id = 'f-' + path;
+    return '<div class="field"><label for="' + id + '">' + label + '</label><div class="stepper">' +
+      '<button type="button" data-act="dec" data-path="' + path + '" data-step="' + step + '" aria-label="Menos ' + label + '">−</button>' +
+      '<input id="' + id + '" data-path="' + path + '" data-int="' + (isInt ? 1 : 0) + '" inputmode="numeric" value="' + (isInt ? val : fmt(val)) + '">' +
+      '<button type="button" data-act="inc" data-path="' + path + '" data-step="' + step + '" aria-label="Más ' + label + '">+</button>' +
+      '</div></div>';
+  }
+  function getP(path) { var m = /^b(\d+)$/.exec(path); return m ? plan.blocks[+m[1]].secs : plan[path]; }
+  function setP(path, v) {
+    var m = /^b(\d+)$/.exec(path);
+    if (m) plan.blocks[+m[1]].secs = clamp(v, 1, 5999);
+    else if (path === 'rounds') plan.rounds = clamp(v, 1, 99);
+    else if (path === 'warmup' || path === 'cooldown' || path === 'roundRest') plan[path] = clamp(v, 0, 5999);
+  }
+
+  function render() {
+    var h = '';
+    h += '<div class="sec" style="margin-top:0"><input class="name-in" id="plan-name" data-act-name="1" value="' + esc(plan.name) + '" aria-label="Nombre de la sesión" maxlength="40"></div>';
+    h += '<div class="sec"><h3>Plantillas</h3><div class="chips">';
+    Object.keys(PRESETS).forEach(function (k) { h += '<button class="chip" type="button" data-act="preset" data-k="' + k + '">' + PRESETS[k].label + '</button>'; });
+    h += '</div></div>';
+    if (saved.length) {
+      h += '<div class="sec"><h3>Mis planes</h3><div class="chips">';
+      saved.forEach(function (s) {
+        h += '<span class="chipx"><button type="button" data-act="loadSaved" data-id="' + s.id + '">' + esc(s.name) + '</button>' +
+          '<button type="button" data-act="delSaved" data-id="' + s.id + '" aria-label="Borrar ' + esc(s.name) + '">✕</button></span>';
+      });
+      h += '</div></div>';
+    }
+    h += '<div class="sec"><h3>Estructura</h3><div class="fields">' +
+      durField('Calentamiento', 'warmup', plan.warmup, 15, 0) +
+      durField('Rondas', 'rounds', plan.rounds, 1, 1, true) +
+      durField('Descanso entre rondas', 'roundRest', plan.roundRest, 15, 0) +
+      durField('Enfriamiento', 'cooldown', plan.cooldown, 15, 0) +
+      '</div><p class="hint">Escribe segundos (90) o minutos y segundos (1:30). Los botones cambian de 15 en 15 s.</p></div>';
+    h += '<div class="sec"><h3>Intervalos de cada ronda</h3><ol class="blocks">';
+    plan.blocks.forEach(function (b, i) {
+      h += '<li class="block" data-kind="' + b.kind + '">' +
+        '<button type="button" class="kind" data-act="kind" data-i="' + i + '" aria-label="Cambiar tipo">' + (b.kind === 'work' ? 'Trabajo' : 'Descanso') + '</button>' +
+        '<input class="bname" data-bi="' + i + '" value="' + esc(b.name) + '" placeholder="' + (b.kind === 'work' ? 'Ejercicio' : 'Descanso') + '" aria-label="Nombre del intervalo ' + (i + 1) + '" maxlength="40">' +
+        '<div class="stepper">' +
+        '<button type="button" data-act="dec" data-path="b' + i + '" data-step="5" aria-label="Menos tiempo">−</button>' +
+        '<input id="f-b' + i + '" data-path="b' + i + '" data-int="0" inputmode="numeric" value="' + fmt(b.secs) + '" aria-label="Duración del intervalo ' + (i + 1) + '">' +
+        '<button type="button" data-act="inc" data-path="b' + i + '" data-step="5" aria-label="Más tiempo">+</button></div>' +
+        '<div class="tools">' +
+        '<button type="button" data-act="up" data-i="' + i + '" aria-label="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button type="button" data-act="down" data-i="' + i + '" aria-label="Bajar"' + (i === plan.blocks.length - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button type="button" data-act="del" data-i="' + i + '" aria-label="Eliminar">✕</button></div></li>';
+    });
+    h += '</ol><div class="addrow"><button class="add" type="button" data-act="addWork">+ Trabajo</button><button class="add" type="button" data-act="addRest">+ Descanso</button></div></div>';
+    h += '<div class="sec"><h3>Vista de una ronda</h3><div id="tl"></div></div>';
+    h += '<div class="save-row"><button class="ghost" type="button" data-act="save">Guardar este plan</button></div>';
+    $('#editor').innerHTML = h;
+    renderSummary();
+  }
+
+  function renderSummary() {
+    var st = buildSteps(plan), total = st.reduce(function (a, s) { return a + s.secs; }, 0);
+    var work = st.filter(function (s) { return s.kind === 'work'; }).reduce(function (a, s) { return a + s.secs; }, 0);
+    var oneRound = plan.blocks.reduce(function (a, b) { return a + b.secs; }, 0);
+    var tl = $('#tl');
+    if (tl) {
+      tl.innerHTML = plan.blocks.length
+        ? '<div class="tl">' + plan.blocks.map(function (b) { return '<i data-kind="' + b.kind + '" style="flex:' + b.secs + ' 1 0" title="' + esc(b.name) + ' · ' + fmt(b.secs) + '"></i>'; }).join('') + '</div>' +
+          '<div class="tl-cap"><span>1 ronda · ' + fmtLong(oneRound) + '</span><span>× ' + plan.rounds + '</span></div>'
+        : '<p class="hint">Añade al menos un intervalo.</p>';
+    }
+    $('#bar').innerHTML = '<div class="tot"><b>' + fmt(total) + '</b><span>' + fmtLong(total) + ' · ' + fmtLong(work) + ' de trabajo</span></div>' +
+      '<button class="go" type="button" data-act="start"' + (st.length ? '' : ' disabled') + '>Empezar</button>';
+    store(KEY_DRAFT, plan);
+  }
+
+  /* ---------- sonido ---------- */
+  var ac = null;
+  function beep(f, d, delay) {
+    if (!sound || !ac) return;
+    try {
+      var t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.45, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+    } catch (e) {}
+  }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function updSound() {
+    var l = 'Sonido: ' + (sound ? 'sí' : 'no');
+    $('#snd1').textContent = l; $('#snd2').textContent = l;
+  }
+
+  /* ---------- ejecución ---------- */
+  var run = null, timer = null, wake = null;
+  var ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+
+  function show(which) {
+    ['edit', 'run', 'done'].forEach(function (id) { $('#' + id).hidden = id !== which; });
+    if (which === 'edit') delete document.body.dataset.stage;
+    window.scrollTo(0, 0);
+  }
+  function lockScreen() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wake = w; }, function () {}); } catch (e) {}
+  }
+  function unlockScreen() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+  document.addEventListener('visibilitychange', function () { if (run && !document.hidden) lockScreen(); });
+
+  function start() {
+    var steps = buildSteps(plan);
+    if (!steps.length) { toast('Añade algún intervalo'); return; }
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+    var suffix = new Array(steps.length + 1).fill(0);
+    for (var i = steps.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] + steps[i].secs;
+    run = { steps: steps, suffix: suffix, total: suffix[0], idx: 0, running: true, endAt: Date.now() + steps[0].secs * 1000, remaining: steps[0].secs * 1000, lastBeep: null };
+    show('run'); lockScreen();
+    beep(880, 0.25); buzz(80);
+    clearInterval(timer); timer = setInterval(tick, 100);
+    paint(run.steps[0].secs * 1000);
+  }
+  function stop() {
+    clearInterval(timer); timer = null; run = null; unlockScreen(); show('edit');
+  }
+  function finish() {
+    clearInterval(timer); timer = null; unlockScreen();
+    var total = run.total;
+    beep(880, 0.2); beep(880, 0.2, 0.3); beep(1175, 0.5, 0.6); buzz([200, 100, 200, 100, 400]);
+    $('#d-sum').textContent = fmtLong(total) + ' · ' + plan.rounds + (plan.rounds === 1 ? ' ronda' : ' rondas') + ' · ' + esc(plan.name);
+    $('#d-sum').textContent = fmtLong(total) + ' · ' + plan.rounds + (plan.rounds === 1 ? ' ronda' : ' rondas') + ' · ' + plan.name;
+    run = null; show('done'); document.body.dataset.stage = 'done';
+  }
+  function tick() {
+    if (!run || !run.running) return;
+    var rem = run.endAt - Date.now();
+    while (rem <= 0) {
+      if (run.idx + 1 >= run.steps.length) { finish(); return; }
+      run.idx++; run.endAt += run.steps[run.idx].secs * 1000; run.lastBeep = null;
+      var k = run.steps[run.idx].kind;
+      if (k === 'work') { beep(1046, 0.18); beep(1046, 0.18, 0.25); buzz([120, 60, 120]); }
+      else { beep(587, 0.35); buzz(150); }
+      rem = run.endAt - Date.now();
+    }
+    var sec = Math.ceil(rem / 1000);
+    if (sec <= 3 && sec >= 1 && sec !== run.lastBeep) { run.lastBeep = sec; beep(660, 0.12); }
+    paint(rem);
+  }
+  function paint(rem) {
+    var s = run.steps[run.idx], C = 565.49;
+    var box = $('#run'); box.dataset.kind = s.kind; document.body.dataset.stage = s.kind;
+    $('#r-tag').textContent = s.tag;
+    $('#r-time').textContent = fmt(Math.ceil(rem / 1000));
+    $('#r-prog').style.strokeDashoffset = String(C * (1 - clamp(rem / (s.secs * 1000), 0, 1)));
+    $('#r-name').textContent = s.name;
+    $('#r-round').textContent = s.round ? 'Ronda ' + s.round + ' de ' + plan.rounds : '';
+    var n = run.steps[run.idx + 1];
+    $('#r-next').textContent = n ? 'Siguiente: ' + n.name + ' · ' + fmt(n.secs) : 'Último intervalo';
+    var left = rem / 1000 + run.suffix[run.idx + 1];
+    $('#r-elapsed').textContent = 'Transcurrido ' + fmt(run.total - left);
+    $('#r-left').textContent = 'Quedan ' + fmt(left);
+    $('#r-bar').style.width = (100 * (1 - left / run.total)) + '%';
+    $('#r-toggle').innerHTML = run.running ? ICON_PAUSE : ICON_PLAY;
+    $('#r-toggle').setAttribute('aria-label', run.running ? 'Pausar' : 'Continuar');
+  }
+  function toggle() {
+    if (!run) return;
+    if (run.running) { run.remaining = run.endAt - Date.now(); run.running = false; }
+    else { run.endAt = Date.now() + run.remaining; run.running = true; }
+    paint(run.running ? run.endAt - Date.now() : run.remaining);
+  }
+  function jump(d) {
+    if (!run) return;
+    var i = run.idx + d;
+    if (i < 0) i = 0;
+    if (i >= run.steps.length) { finish(); return; }
+    run.idx = i; run.lastBeep = null;
+    var ms = run.steps[i].secs * 1000;
+    run.remaining = ms; run.endAt = Date.now() + ms;
+    paint(ms);
+  }
+  // Si se pulsa "anterior" pasados 3 s, reinicia el intervalo actual.
+  function prev() {
+    if (!run) return;
+    var elapsed = run.steps[run.idx].secs * 1000 - (run.running ? run.endAt - Date.now() : run.remaining);
+    jump(elapsed > 3000 ? 0 : -1);
+  }
+
+  /* ---------- eventos ---------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.dataset.act, i = +b.dataset.i;
+    switch (a) {
+      case 'inc': case 'dec':
+        setP(b.dataset.path, getP(b.dataset.path) + (a === 'inc' ? 1 : -1) * +b.dataset.step); render(); break;
+      case 'preset': plan = clone(PRESETS[b.dataset.k]); render(); break;
+      case 'kind': plan.blocks[i].kind = plan.blocks[i].kind === 'work' ? 'rest' : 'work'; render(); break;
+      case 'up': if (i > 0) { var t = plan.blocks[i - 1]; plan.blocks[i - 1] = plan.blocks[i]; plan.blocks[i] = t; render(); } break;
+      case 'down': if (i < plan.blocks.length - 1) { var u = plan.blocks[i + 1]; plan.blocks[i + 1] = plan.blocks[i]; plan.blocks[i] = u; render(); } break;
+      case 'del': plan.blocks.splice(i, 1); render(); break;
+      case 'addWork': plan.blocks.push({ name: '', secs: 40, kind: 'work' }); render(); break;
+      case 'addRest': plan.blocks.push({ name: 'Descanso', secs: 20, kind: 'rest' }); render(); break;
+      case 'save':
+        saved = saved.filter(function (s) { return s.name !== plan.name; });
+        saved.unshift({ id: String(Date.now()), name: plan.name, plan: clone(plan) });
+        store(KEY_SAVED, saved); render(); toast('Plan guardado'); break;
+      case 'loadSaved':
+        var f = saved.filter(function (s) { return s.id === b.dataset.id; })[0];
+        if (f) { plan = sanitize(f.plan) || plan; render(); } break;
+      case 'delSaved':
+        saved = saved.filter(function (s) { return s.id !== b.dataset.id; }); store(KEY_SAVED, saved); render(); break;
+      case 'start': start(); break;
+      case 'stop': stop(); break;
+      case 'toggle': toggle(); break;
+      case 'prev': prev(); break;
+      case 'next': jump(1); break;
+      case 'sound': sound = !sound; updSound(); if (sound) beep(880, 0.12); break;
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.id === 'plan-name') { plan.name = el.value.trim().slice(0, 40) || 'Mi sesión'; el.value = plan.name; renderSummary(); return; }
+    if (el.dataset.bi !== undefined) { plan.blocks[+el.dataset.bi].name = el.value.trim(); renderSummary(); return; }
+    if (el.dataset.path) {
+      var v = el.dataset.int === '1' ? Math.round(+el.value) || 1 : parseDur(el.value);
+      setP(el.dataset.path, v);
+      var cur = getP(el.dataset.path);
+      el.value = el.dataset.int === '1' ? cur : fmt(cur);
+      renderSummary();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!run || $('#run').hidden) return;
+    if (e.target.matches('input')) return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.code === 'ArrowRight') jump(1);
+    else if (e.code === 'ArrowLeft') prev();
+    else if (e.code === 'Escape') stop();
+  });
+
+  /* ---------- arranque ---------- */
+  var d = sanitize(load(KEY_DRAFT)); if (d) plan = d;
+  var sv = load(KEY_SAVED);
+  if (Array.isArray(sv)) saved = sv.filter(function (s) { return s && s.id && s.name && sanitize(s.plan); });
+  updSound(); render();
+  if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+})();
+</script>
+
+</body>
+</html>
