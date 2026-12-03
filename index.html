@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<title>Intervalos de Entrenamiento</title>
+<title>Intervalos de Entrenamiento por @DoctorGenoma</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101412">
@@ -141,6 +141,30 @@ h2 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balanc
 .done-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
 .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 20; }
 .toast.on { opacity: 1; }
+.top { flex-wrap: wrap; }
+.topbtns { display: flex; gap: 8px; }
+.statusline { margin: 6px 0 0; min-height: 1.4em; }
+.state { display: inline-block; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+.state.ok { color: var(--done); border-color: var(--done); }
+.state.dirty { color: var(--prep); border-color: var(--prep); }
+#lib { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+.libtools { display: flex; gap: 8px; margin-bottom: 14px; }
+.libtools input, .libtools select, .backup textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-height: 44px; min-width: 0; }
+.libtools input { flex: 1; }
+.plans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ph b { font-family: var(--display); font-size: 1.5rem; line-height: 1.1; text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; }
+.pm { margin: 0; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.plan .tl { height: 10px; }
+.pa { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ghost.danger.on { background: var(--work); border-color: var(--work); color: var(--on-kind); }
+.empty { color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; padding: 18px; }
+.backup .hint.warn { color: var(--prep); font-weight: 500; }
+.go.small { min-height: 44px; font-size: 1.1rem; padding: 0 18px; }
+.backup textarea { width: 100%; font-size: .85rem; font-family: ui-monospace, Menlo, Consolas, monospace; resize: vertical; margin-top: 8px; }
+.txt { margin-top: 14px; }
+.txt summary { cursor: pointer; font-weight: 500; min-height: 32px; }
 @media (max-width: 420px) { .fields { grid-template-columns: 1fr 1fr; } .go { padding: 0 20px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 [hidden]{display:none!important}
@@ -153,13 +177,53 @@ html{color-scheme:light}
   <section id="edit">
     <div class="top">
       <div>
-        <p class="eyebrow">Programador de sesiones</p>
+        <p class="eyebrow">Programador de sesiones por @DoctorGenoma</p>
         <h1>Intervalos</h1>
       </div>
-      <button class="ghost" data-act="sound" id="snd1" type="button"></button>
+      <div class="topbtns">
+        <button class="ghost" data-act="openLib" id="libBtn" type="button">Mis planes</button>
+        <button class="ghost" data-act="sound" id="snd1" type="button"></button>
+      </div>
     </div>
     <div id="editor"></div>
     <div class="bar" id="bar"></div>
+  </section>
+
+  <section id="lib" hidden>
+    <div class="top">
+      <div>
+        <p class="eyebrow">Biblioteca</p>
+        <h1>Mis planes</h1>
+      </div>
+      <button class="ghost" data-act="closeLib" type="button">← Volver</button>
+    </div>
+    <div class="libtools">
+      <input id="lib-q" type="search" placeholder="Buscar plan" aria-label="Buscar plan" autocomplete="off">
+      <select id="lib-sort" aria-label="Ordenar planes">
+        <option value="recent">Más recientes</option>
+        <option value="name">Nombre A–Z</option>
+        <option value="time">Duración</option>
+      </select>
+    </div>
+    <ul class="plans" id="lib-list"></ul>
+    <div class="sec backup">
+      <h3>Copia de seguridad</h3>
+      <p class="hint" id="backup-note"></p>
+      <div class="save-row">
+        <button class="go small" data-act="exportAll" type="button">Exportar todo</button>
+        <button class="ghost" data-act="importPick" type="button">Importar archivo</button>
+        <input type="file" id="imp-file" accept=".json,application/json" hidden>
+      </div>
+      <details class="txt">
+        <summary>Copiar o pegar como texto</summary>
+        <p class="hint">Útil si el móvil no deja descargar archivos. Copia el texto y envíatelo, o pega aquí una copia.</p>
+        <textarea id="imp-text" rows="5" placeholder="Pega aquí el contenido de una copia" aria-label="Texto de la copia"></textarea>
+        <div class="save-row">
+          <button class="ghost" data-act="copyAll" type="button">Copiar todo</button>
+          <button class="ghost" data-act="importText" type="button">Importar texto</button>
+        </div>
+      </details>
+    </div>
   </section>
 
   <section id="run" hidden>
@@ -227,6 +291,8 @@ html{color-scheme:light}
 
   var plan = clone(PRESETS.circuito);
   var saved = [];
+  var KEY_CUR = 'intervalos.cur', KEY_EXP = 'intervalos.lastExport';
+  var currentId = null, libQuery = '', libSort = 'recent', confirmId = null, confT = null;
   var sound = true;
 
   /* ---------- utilidades ---------- */
@@ -305,18 +371,10 @@ html{color-scheme:light}
 
   function render() {
     var h = '';
-    h += '<div class="sec" style="margin-top:0"><input class="name-in" id="plan-name" data-act-name="1" value="' + esc(plan.name) + '" aria-label="Nombre de la sesión" maxlength="40"></div>';
+    h += '<div class="sec" style="margin-top:0"><input class="name-in" id="plan-name" data-act-name="1" value="' + esc(plan.name) + '" aria-label="Nombre de la sesión" maxlength="40"><p class="statusline" id="state"></p></div>';
     h += '<div class="sec"><h3>Plantillas</h3><div class="chips">';
     Object.keys(PRESETS).forEach(function (k) { h += '<button class="chip" type="button" data-act="preset" data-k="' + k + '">' + PRESETS[k].label + '</button>'; });
     h += '</div></div>';
-    if (saved.length) {
-      h += '<div class="sec"><h3>Mis planes</h3><div class="chips">';
-      saved.forEach(function (s) {
-        h += '<span class="chipx"><button type="button" data-act="loadSaved" data-id="' + s.id + '">' + esc(s.name) + '</button>' +
-          '<button type="button" data-act="delSaved" data-id="' + s.id + '" aria-label="Borrar ' + esc(s.name) + '">✕</button></span>';
-      });
-      h += '</div></div>';
-    }
     h += '<div class="sec"><h3>Estructura</h3><div class="fields">' +
       durField('Calentamiento', 'warmup', plan.warmup, 15, 0) +
       durField('Rondas', 'rounds', plan.rounds, 1, 1, true) +
@@ -339,7 +397,10 @@ html{color-scheme:light}
     });
     h += '</ol><div class="addrow"><button class="add" type="button" data-act="addWork">+ Trabajo</button><button class="add" type="button" data-act="addRest">+ Descanso</button></div></div>';
     h += '<div class="sec"><h3>Vista de una ronda</h3><div id="tl"></div></div>';
-    h += '<div class="save-row"><button class="ghost" type="button" data-act="save">Guardar este plan</button></div>';
+    var cs = curSaved();
+    h += '<div class="save-row"><button class="ghost" type="button" data-act="save">' + (cs ? 'Actualizar plan' : 'Guardar plan') + '</button>' +
+      (cs ? '<button class="ghost" type="button" data-act="saveNew">Guardar como nuevo</button>' : '') +
+      '<button class="ghost" type="button" data-act="openLib">Ver mis planes</button></div>';
     $('#editor').innerHTML = h;
     renderSummary();
   }
@@ -357,6 +418,12 @@ html{color-scheme:light}
     }
     $('#bar').innerHTML = '<div class="tot"><b>' + fmt(total) + '</b><span>' + fmtLong(total) + ' · ' + fmtLong(work) + ' de trabajo</span></div>' +
       '<button class="go" type="button" data-act="start"' + (st.length ? '' : ' disabled') + '>Empezar</button>';
+    var st2 = $('#state');
+    if (st2) {
+      var cs2 = curSaved();
+      st2.className = 'state statusline ' + (!cs2 ? '' : samePlan(cs2.plan, plan) ? 'ok' : 'dirty');
+      st2.textContent = !cs2 ? 'Sin guardar' : samePlan(cs2.plan, plan) ? 'Guardado en Mis planes' : 'Cambios sin guardar';
+    }
     store(KEY_DRAFT, plan);
   }
 
@@ -385,8 +452,8 @@ html{color-scheme:light}
   var ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
 
   function show(which) {
-    ['edit', 'run', 'done'].forEach(function (id) { $('#' + id).hidden = id !== which; });
-    if (which === 'edit') delete document.body.dataset.stage;
+    ['edit', 'lib', 'run', 'done'].forEach(function (id) { $('#' + id).hidden = id !== which; });
+    if (which === 'edit' || which === 'lib') delete document.body.dataset.stage;
     window.scrollTo(0, 0);
   }
   function lockScreen() {
@@ -483,22 +550,26 @@ html{color-scheme:light}
     switch (a) {
       case 'inc': case 'dec':
         setP(b.dataset.path, getP(b.dataset.path) + (a === 'inc' ? 1 : -1) * +b.dataset.step); render(); break;
-      case 'preset': plan = clone(PRESETS[b.dataset.k]); render(); break;
+      case 'preset': plan = clone(PRESETS[b.dataset.k]); currentId = null; store(KEY_CUR, null); render(); break;
       case 'kind': plan.blocks[i].kind = plan.blocks[i].kind === 'work' ? 'rest' : 'work'; render(); break;
       case 'up': if (i > 0) { var t = plan.blocks[i - 1]; plan.blocks[i - 1] = plan.blocks[i]; plan.blocks[i] = t; render(); } break;
       case 'down': if (i < plan.blocks.length - 1) { var u = plan.blocks[i + 1]; plan.blocks[i + 1] = plan.blocks[i]; plan.blocks[i] = u; render(); } break;
       case 'del': plan.blocks.splice(i, 1); render(); break;
       case 'addWork': plan.blocks.push({ name: '', secs: 40, kind: 'work' }); render(); break;
       case 'addRest': plan.blocks.push({ name: 'Descanso', secs: 20, kind: 'rest' }); render(); break;
-      case 'save':
-        saved = saved.filter(function (s) { return s.name !== plan.name; });
-        saved.unshift({ id: String(Date.now()), name: plan.name, plan: clone(plan) });
-        store(KEY_SAVED, saved); render(); toast('Plan guardado'); break;
-      case 'loadSaved':
-        var f = saved.filter(function (s) { return s.id === b.dataset.id; })[0];
-        if (f) { plan = sanitize(f.plan) || plan; render(); } break;
-      case 'delSaved':
-        saved = saved.filter(function (s) { return s.id !== b.dataset.id; }); store(KEY_SAVED, saved); render(); break;
+      case 'save': saveCurrent(false); break;
+      case 'saveNew': saveCurrent(true); break;
+      case 'openLib': openLib(); break;
+      case 'closeLib': show('edit'); break;
+      case 'libOpen': libOpen(b.dataset.id, false); break;
+      case 'libStart': libOpen(b.dataset.id, true); break;
+      case 'libDup': libDup(b.dataset.id); break;
+      case 'libDel': libDel(b.dataset.id); break;
+      case 'libExport': var one = byId(b.dataset.id); if (one) exportList([one], false); break;
+      case 'exportAll': exportList(saved, true); break;
+      case 'importPick': $('#imp-file').click(); break;
+      case 'importText': importText($('#imp-text').value); break;
+      case 'copyAll': copyAll(); break;
       case 'start': start(); break;
       case 'stop': stop(); break;
       case 'toggle': toggle(); break;
@@ -528,11 +599,180 @@ html{color-scheme:light}
     else if (e.code === 'Escape') stop();
   });
 
+
+  /* ---------- biblioteca de planes ---------- */
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function samePlan(a, b) { var x = sanitize(a), y = sanitize(b); return !!x && !!y && JSON.stringify(x) === JSON.stringify(y); }
+  function byId(id) { return saved.filter(function (x) { return x.id === id; })[0] || null; }
+  function curSaved() { return currentId ? byId(currentId) : null; }
+  function totalOf(p) { return buildSteps(p).reduce(function (a, x) { return a + x.secs; }, 0); }
+  function planMeta(p) {
+    return p.rounds + (p.rounds === 1 ? ' ronda' : ' rondas') + ' · ' + fmtLong(totalOf(p)) + ' · ' + p.blocks.length + (p.blocks.length === 1 ? ' intervalo' : ' intervalos');
+  }
+  function uniqueName(name, ignoreId) {
+    name = (name || 'Mi sesión').trim().slice(0, 40) || 'Mi sesión';
+    var names = saved.filter(function (x) { return x.id !== ignoreId; }).map(function (x) { return x.name.toLowerCase(); });
+    if (names.indexOf(name.toLowerCase()) < 0) return name;
+    var base = name.replace(/ \(\d+\)$/, '').slice(0, 34), n = 2;
+    while (names.indexOf((base + ' (' + n + ')').toLowerCase()) >= 0) n++;
+    return base + ' (' + n + ')';
+  }
+  function persistSaved() { store(KEY_SAVED, saved); store(KEY_CUR, currentId); updLibBtn(); }
+  function updLibBtn() { var b = $('#libBtn'); if (b) b.textContent = 'Mis planes' + (saved.length ? ' (' + saved.length + ')' : ''); }
+
+  function saveCurrent(asNew) {
+    var s0 = curSaved(), now = Date.now();
+    if (s0 && !asNew) {
+      plan.name = uniqueName(plan.name, s0.id);
+      s0.name = plan.name; s0.plan = clone(plan); s0.updated = now;
+      toast('Plan actualizado');
+    } else {
+      plan.name = uniqueName(plan.name);
+      var n = { id: newId(), name: plan.name, plan: clone(plan), created: now, updated: now };
+      saved.unshift(n); currentId = n.id;
+      toast('Plan guardado en Mis planes');
+    }
+    persistSaved(); render();
+  }
+  function openLib() { renderLib(); show('lib'); }
+  function libOpen(id, thenStart) {
+    var s0 = byId(id); if (!s0) return;
+    plan = sanitize(s0.plan) || plan; currentId = s0.id; store(KEY_CUR, currentId);
+    render(); show('edit');
+    if (thenStart) start();
+  }
+  function libDup(id) {
+    var s0 = byId(id); if (!s0) return;
+    var nm = uniqueName(s0.name + ' copia'), c = clone(s0.plan), now = Date.now();
+    c.name = nm;
+    saved.unshift({ id: newId(), name: nm, plan: c, created: now, updated: now });
+    persistSaved(); renderLib(); toast('Plan duplicado');
+  }
+  function libDel(id) {
+    if (confirmId === id) {
+      saved = saved.filter(function (x) { return x.id !== id; });
+      if (currentId === id) currentId = null;
+      confirmId = null; persistSaved(); renderLib(); render(); toast('Plan borrado');
+    } else {
+      confirmId = id; renderLibList();
+      clearTimeout(confT); confT = setTimeout(function () { confirmId = null; renderLibList(); }, 4000);
+    }
+  }
+  function tlHtml(p) {
+    return '<div class="tl" aria-hidden="true">' + p.blocks.map(function (b) { return '<i data-kind="' + b.kind + '" style="flex:' + b.secs + ' 1 0"></i>'; }).join('') + '</div>';
+  }
+  function renderLib() { renderLibList(); renderBackup(); updLibBtn(); }
+  function renderLibList() {
+    var q = libQuery.trim().toLowerCase(), ul = $('#lib-list');
+    if (!saved.length) { ul.innerHTML = '<li class="empty">Todavía no hay planes guardados. Crea uno en la pantalla principal y pulsa «Guardar plan».</li>'; return; }
+    var list = saved.filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) > -1; });
+    list.sort(function (a, b) {
+      if (libSort === 'name') return a.name.localeCompare(b.name, 'es');
+      if (libSort === 'time') return totalOf(a.plan) - totalOf(b.plan);
+      return (b.updated || 0) - (a.updated || 0);
+    });
+    if (!list.length) { ul.innerHTML = '<li class="empty">Ningún plan coincide con «' + esc(libQuery) + '».</li>'; return; }
+    ul.innerHTML = list.map(function (x) {
+      var conf = confirmId === x.id, nm = esc(x.name);
+      return '<li class="plan"><div class="ph"><b>' + nm + '</b>' + (x.id === currentId ? '<span class="state">En el editor</span>' : '') + '</div>' +
+        '<p class="pm">' + planMeta(x.plan) + '</p>' + tlHtml(x.plan) +
+        '<div class="pa">' +
+        '<button class="ghost" type="button" data-act="libStart" data-id="' + x.id + '" aria-label="Empezar ' + nm + '">Empezar</button>' +
+        '<button class="ghost" type="button" data-act="libOpen" data-id="' + x.id + '" aria-label="Editar ' + nm + '">Editar</button>' +
+        '<button class="ghost" type="button" data-act="libDup" data-id="' + x.id + '" aria-label="Duplicar ' + nm + '">Duplicar</button>' +
+        '<button class="ghost" type="button" data-act="libExport" data-id="' + x.id + '" aria-label="Exportar ' + nm + '">Exportar</button>' +
+        '<button class="ghost danger' + (conf ? ' on' : '') + '" type="button" data-act="libDel" data-id="' + x.id + '" aria-label="Borrar ' + nm + '">' + (conf ? '¿Borrar?' : 'Borrar') + '</button>' +
+        '</div></li>';
+    }).join('');
+  }
+  function renderBackup() {
+    var n = $('#backup-note'), last = +load(KEY_EXP) || 0;
+    var newest = saved.reduce(function (m, x) { return Math.max(m, x.updated || 0); }, 0);
+    n.className = 'hint';
+    if (!saved.length) { n.textContent = 'Cuando tengas planes guardados podrás exportarlos aquí. También puedes importar una copia anterior.'; return; }
+    if (!last) { n.className = 'hint warn'; n.textContent = 'Todavía no has hecho ninguna copia. Tus planes se guardan solo en este navegador: si borras los datos del sitio o desinstalas la app, se pierden.'; return; }
+    var d = new Date(last).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (newest > last) { n.className = 'hint warn'; n.textContent = 'Última copia: ' + d + '. Has cambiado planes desde entonces, conviene exportar de nuevo.'; }
+    else n.textContent = 'Última copia: ' + d + '. Está al día.';
+  }
+
+  /* ---------- exportar / importar ---------- */
+  function slug(t) { return String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'plan'; }
+  function buildExport(list) {
+    return { app: 'intervalos-entrenamiento', version: 1, exported: new Date().toISOString(),
+      plans: list.map(function (x) { return { id: x.id, name: x.name, created: x.created || 0, updated: x.updated || 0, plan: x.plan }; }) };
+  }
+  function exportList(list, all) {
+    if (!list.length) { toast('No hay planes que exportar'); return; }
+    var d = new Date(), stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    var fname = (all || list.length > 1 ? 'intervalos-planes-' + stamp : 'plan-' + slug(list[0].name)) + '.json';
+    try {
+      var blob = new Blob([JSON.stringify(buildExport(list), null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+    } catch (e) { toast('No se pudo descargar. Usa «Copiar todo».'); return; }
+    if (all) { store(KEY_EXP, Date.now()); renderBackup(); }
+    toast('Exportado: ' + fname);
+  }
+  function copyAll() {
+    if (!saved.length) { toast('No hay planes que copiar'); return; }
+    var text = JSON.stringify(buildExport(saved), null, 2), ta = $('#imp-text');
+    function fallback() { ta.value = text; ta.focus(); ta.select(); toast('Copia el texto seleccionado'); }
+    try {
+      navigator.clipboard.writeText(text).then(function () { store(KEY_EXP, Date.now()); renderBackup(); toast('Copia en el portapapeles'); }, fallback);
+    } catch (e) { fallback(); }
+  }
+  function parseImport(text) {
+    var data; try { data = JSON.parse(text); } catch (e) { return null; }
+    var arr;
+    if (Array.isArray(data)) arr = data;
+    else if (data && Array.isArray(data.plans)) arr = data.plans;
+    else if (data && Array.isArray(data.blocks)) arr = [{ name: data.name, plan: data }];
+    else return null;
+    return arr.map(function (it) {
+      if (!it || typeof it !== 'object') return null;
+      var p = sanitize(it.plan && it.plan.blocks ? it.plan : it);
+      if (!p) return null;
+      return { id: (typeof it.id === 'string' || typeof it.id === 'number') ? String(it.id) : null,
+        name: String(it.name || p.name).slice(0, 40), plan: p, created: +it.created || 0, updated: +it.updated || 0 };
+    }).filter(Boolean);
+  }
+  function importText(text) {
+    var items = parseImport(String(text || '').trim());
+    if (!items || !items.length) { toast('Archivo no válido: no contiene planes'); return; }
+    var added = 0, skipped = 0;
+    items.forEach(function (it) {
+      it.plan.name = it.name;
+      if (saved.some(function (x) { return samePlan(x.plan, it.plan); })) { skipped++; return; }
+      var id = it.id && !byId(it.id) ? it.id : newId(), name = uniqueName(it.name);
+      it.plan.name = name;
+      saved.push({ id: id, name: name, plan: it.plan, created: it.created || Date.now(), updated: it.updated || Date.now() });
+      added++;
+    });
+    persistSaved(); renderLib(); render();
+    $('#imp-text').value = '';
+    toast(added + (added === 1 ? ' plan importado' : ' planes importados') + (skipped ? ' · ' + skipped + ' ya existían' : ''));
+  }
+  document.addEventListener('input', function (e) { if (e.target.id === 'lib-q') { libQuery = e.target.value; renderLibList(); } });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.id === 'lib-sort') { libSort = el.value; renderLibList(); }
+    else if (el.id === 'imp-file') {
+      var f = el.files && el.files[0];
+      if (f) { var fr = new FileReader(); fr.onload = function () { importText(String(fr.result)); }; fr.onerror = function () { toast('No se pudo leer el archivo'); }; fr.readAsText(f); }
+      el.value = '';
+    }
+  });
+
   /* ---------- arranque ---------- */
   var d = sanitize(load(KEY_DRAFT)); if (d) plan = d;
   var sv = load(KEY_SAVED);
   if (Array.isArray(sv)) saved = sv.filter(function (s) { return s && s.id && s.name && sanitize(s.plan); });
-  updSound(); render();
+  saved.forEach(function (x) { x.updated = x.updated || (parseInt(x.id, 10) || 0); x.created = x.created || x.updated; });
+  currentId = load(KEY_CUR); if (!byId(currentId)) currentId = null;
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  updSound(); updLibBtn(); render();
   if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 })();
 </script>
